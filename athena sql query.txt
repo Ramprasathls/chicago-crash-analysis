@@ -1,0 +1,81 @@
+-- Create table for Crashes Dataset
+CREATE EXTERNAL TABLE chicago_crashes (
+    crash_record_id STRING,
+    crash_date DATE,
+    posted_speed_limit INT,
+    traffic_control_device STRING,
+    device_condition STRING,
+    weather_condition STRING,
+    lighting_condition STRING,
+    first_crash_type STRING,
+    trafficway_type STRING,
+    alignment STRING,
+    roadway_surface_cond STRING,
+    road_defect STRING,
+    crash_type STRING,
+    damage STRING,
+    prim_contributory_cause STRING,
+    sec_contributory_cause STRING,
+    num_units INT,
+    most_severe_injury STRING,
+    injuries_total INT,
+    injuries_fatal INT,
+    crash_hour INT,
+    crash_day_of_week INT,
+    crash_month INT,
+    latitude DOUBLE,
+    longitude DOUBLE
+)
+STORED AS PARQUET
+LOCATION 's3://chicago-crash-cleaneddata/cleaned_output/crashes/';
+
+
+-- Create table for Vehicles Dataset
+CREATE EXTERNAL TABLE chicago_vehicles (
+    crash_unit_id STRING,
+    crash_record_id STRING,
+    crash_date DATE,
+    unit_no INT,
+    unit_type STRING,
+    vehicle_id STRING,
+    make STRING,
+    model STRING,
+    vehicle_type STRING,
+    vehicle_use STRING,
+    travel_direction STRING,
+    maneuver STRING,
+    occupant_cnt INT,
+    first_contact_point STRING
+)
+STORED AS PARQUET
+LOCATION 's3://chicago-crash-cleaneddata/cleaned_output/vehicles/';
+
+
+-- Create table for People Dataset
+CREATE EXTERNAL TABLE chicago_people (
+    person_id STRING,
+    person_type STRING,
+    crash_record_id STRING,
+    vehicle_id STRING,
+    crash_date DATE,
+    city STRING,
+    state STRING,
+    zipcode STRING,
+    sex STRING,
+    age INT,
+    drivers_license_state STRING,
+    drivers_license_class STRING,
+    safety_equipment STRING,
+    airbag_deployed STRING,
+    ejection STRING,
+    injury_classification STRING,
+    driver_action STRING,
+    physical_condition STRING,
+    bac_result STRING
+)
+STORED AS PARQUET
+LOCATION 's3://chicago-crash-cleaneddata/cleaned_output/people/';
+
+-- Sample 10 rows from Crashes Table
+SELECT * 
+FROM chicago_people;

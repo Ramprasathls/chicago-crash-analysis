@@ -1,0 +1,181 @@
+import sys
+from awsglue.transforms import *
+from awsglue.utils import getResolvedOptions
+from pyspark.context import SparkContext
+from awsglue.context import GlueContext
+from awsglue.job import Job
+from awsglue.dynamicframe import DynamicFrame
+
+# Initialize Glue Context and Job
+args = getResolvedOptions(sys.argv, ['JOB_NAME'])
+sc = SparkContext()
+glueContext = GlueContext(sc)
+spark = glueContext.spark_session
+job = Job(glueContext)
+job.init(args['JOB_NAME'], args)
+
+# ---------------- Load Crashes Dataset ----------------
+crashes_dynamic_frame = glueContext.create_dynamic_frame.from_catalog(
+    database="chicago-crash-db",
+    table_name="crashes_csv",
+    transformation_ctx="crashes_dynamic_frame"
+)
+
+# Apply Schema Changes for Crashes Dataset
+crashes_dynamic_frame = ApplyMapping.apply(
+    frame=crashes_dynamic_frame,
+    mappings=[
+        ("crash_record_id", "string", "crash_record_id", "string"),
+        ("crash_date", "string", "crash_date", "date"),
+        ("posted_speed_limit", "bigint", "posted_speed_limit", "int"),
+        ("traffic_control_device", "string", "traffic_control_device", "string"),
+        ("device_condition", "string", "device_condition", "string"),
+        ("weather_condition", "string", "weather_condition", "string"),
+        ("lighting_condition", "string", "lighting_condition", "string"),
+        ("first_crash_type", "string", "first_crash_type", "string"),
+        ("trafficway_type", "string", "trafficway_type", "string"),
+        ("alignment", "string", "alignment", "string"),
+        ("roadway_surface_cond", "string", "roadway_surface_cond", "string"),
+        ("road_defect", "string", "road_defect", "string"),
+        ("crash_type", "string", "crash_type", "string"),
+        ("damage", "string", "damage", "string"),
+        ("prim_contributory_cause", "string", "prim_contributory_cause", "string"),
+        ("sec_contributory_cause", "string", "sec_contributory_cause", "string"),
+        ("num_units", "bigint", "num_units", "int"),
+        ("most_severe_injury", "string", "most_severe_injury", "string"),
+        ("injuries_total", "bigint", "injuries_total", "int"),
+        ("injuries_fatal", "bigint", "injuries_fatal", "int"),
+        ("crash_hour", "bigint", "crash_hour", "int"),
+        ("crash_day_of_week", "bigint", "crash_day_of_week", "int"),
+        ("crash_month", "bigint", "crash_month", "int"),
+        ("latitude", "double", "latitude", "double"),
+        ("longitude", "double", "longitude", "double")
+    ],
+    transformation_ctx="crashes_schema"
+)
+
+# Convert to DataFrame for PySpark transformations
+crashes_df = crashes_dynamic_frame.toDF()
+
+# Preprocess Crashes Dataset
+crashes_df = crashes_df.dropna(subset=['latitude', 'longitude'])
+crashes_df = crashes_df.fillna({
+    'most_severe_injury': 0,
+    'injuries_total': 0,
+    'injuries_fatal': 0
+})
+
+# Save as Parquet to S3
+crashes_output_path = "s3://chicago-crash-cleaneddata/cleaned_output/crashes/"
+crashes_df.write.mode("overwrite").parquet(crashes_output_path)
+
+# ---------------- Load Vehicles Dataset ----------------
+vehicles_dynamic_frame = glueContext.create_dynamic_frame.from_catalog(
+    database="chicago-crash-db",
+    table_name="vehicles_csv",
+    transformation_ctx="vehicles_dynamic_frame"
+)
+
+# Apply Schema Changes for Vehicles Dataset
+vehicles_dynamic_frame = ApplyMapping.apply(
+    frame=vehicles_dynamic_frame,
+    mappings=[
+        ("crash_unit_id", "bigint", "crash_unit_id", "string"),
+        ("crash_record_id", "string", "crash_record_id", "string"),
+        ("crash_date", "string", "crash_date", "date"),
+        ("unit_no", "bigint", "unit_no", "int"),
+        ("unit_type", "string", "unit_type", "string"),
+        ("vehicle_id", "bigint", "vehicle_id", "string"),
+        ("make", "string", "make", "string"),
+        ("model", "string", "model", "string"),
+        ("vehicle_type", "string", "vehicle_type", "string"),
+        ("vehicle_use", "string", "vehicle_use", "string"),
+        ("travel_direction", "string", "travel_direction", "string"),
+        ("maneuver", "string", "maneuver", "string"),
+        ("occupant_cnt", "bigint", "occupant_cnt", "int"),
+        ("first_contact_point", "string", "first_contact_point", "string")
+    ],
+    transformation_ctx="vehicles_schema"
+)
+
+# Convert to DataFrame for PySpark transformations
+vehicles_df = vehicles_dynamic_frame.toDF()
+
+# Preprocess Vehicles Dataset
+vehicles_df = vehicles_df.fillna({
+    'make': 'UNKNOWN',
+    'model': 'OTHER (EXPLAIN IN NARRATIVE)',
+    'vehicle_type': 'UNKNOWN',
+    'vehicle_use': 'UNKNOWN',
+    'travel_direction': 'UNKNOWN',
+    'maneuver': 'UNKNOWN',
+    'occupant_cnt': 1,
+    'first_contact_point': 'UNKNOWN',
+    'unit_type': 'UNKNOWN',
+})
+
+# Save as Parquet to S3
+vehicles_output_path = "s3://chicago-crash-cleaneddata/cleaned_output/vehicles/"
+vehicles_df.write.mode("overwrite").parquet(vehicles_output_path)
+
+# ---------------- Load People Dataset ----------------
+people_dynamic_frame = glueContext.create_dynamic_frame.from_catalog(
+    database="chicago-crash-db",
+    table_name="people_csv",
+    transformation_ctx="people_dynamic_frame"
+)
+
+# Apply Schema Changes for People Dataset
+people_dynamic_frame = ApplyMapping.apply(
+    frame=people_dynamic_frame,
+    mappings=[
+        ("person_id", "string", "person_id", "string"),
+        ("person_type", "string", "person_type", "string"),
+        ("crash_record_id", "string", "crash_record_id", "string"),
+        ("vehicle_id", "bigint", "vehicle_id", "string"),
+        ("crash_date", "string", "crash_date", "date"),
+        ("city", "string", "city", "string"),
+        ("state", "string", "state", "string"),
+        ("zipcode", "string", "zipcode", "string"),
+        ("sex", "string", "sex", "string"),
+        ("age", "bigint", "age", "int"),
+        ("drivers_license_state", "string", "drivers_license_state", "string"),
+        ("drivers_license_class", "string", "drivers_license_class", "string"),
+        ("safety_equipment", "string", "safety_equipment", "string"),
+        ("airbag_deployed", "string", "airbag_deployed", "string"),
+        ("ejection", "string", "ejection", "string"),
+        ("injury_classification", "string", "injury_classification", "string"),
+        ("driver_action", "string", "driver_action", "string"),
+        ("physical_condition", "string", "physical_condition", "string"),
+        ("bac_result", "string", "bac_result", "string")
+    ],
+    transformation_ctx="people_schema"
+)
+
+# Convert to DataFrame for PySpark transformations
+people_df = people_dynamic_frame.toDF()
+
+# Preprocess People Dataset
+people_df = people_df.fillna({
+    'safety_equipment': 'USAGE UNKNOWN',
+    'airbag_deployed': 'DEPLOYMENT UNKNOWN',
+    'ejection': 'UNKNOWN',
+    'driver_action': 'UNKNOWN',
+    'physical_condition': 'UNKNOWN',
+    'injury_classification': 'NO INDICATION OF INJURY',
+    'sex': 'UNKNOWN',
+    'age': 0,
+    'drivers_license_state': 'UNKNOWN',
+    'drivers_license_class': 'UNKNOWN',
+    'city': 'UNKNOWN',
+    'state': 'UNKNOWN',
+    'zipcode': '00000',
+    'bac_result': 'UNKNOWN'
+})
+
+# Save as Parquet to S3
+people_output_path = "s3://chicago-crash-cleaneddata/cleaned_output/people/"
+people_df.write.mode("overwrite").parquet(people_output_path)
+
+# Commit the Glue Job
+job.commit()
