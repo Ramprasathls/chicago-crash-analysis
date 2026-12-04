@@ -78,6 +78,8 @@ flowchart LR
 ![Dashboard 2: Human Factors](Images/dashboard_2_human_factors.png)
 ![Dashboard 3: Vehicle Factors](Images/dashboard_3_vehicle_factors.png)
 
+*Note: the Oct 2024 drop in the trend charts reflects partial-month data (dataset ends Oct 6, 2024).*
+
 ## Key Findings
 
 | Area | Finding | Recommended action |
