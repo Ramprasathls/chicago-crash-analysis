@@ -48,7 +48,7 @@ flowchart LR
     F -->|JDBC connector| G[Tableau<br/>Extract + 3 dashboards]
 ```
 
-## What I Built
+## What We Built
 
 **1. Cloud storage and cataloging**
 - Raw CSVs uploaded to an S3 bucket; a **Glue Crawler** inferred schemas and registered `crashes_csv`, `vehicles_csv`, `people_csv` in the Glue Data Catalog.
